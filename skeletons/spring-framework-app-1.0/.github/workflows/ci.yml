@@ -6,9 +6,11 @@ on:
   push:
     branches: [main]
 env:
-  # the base images of the services: Docker Hardened Images when the repository has DHI_USERNAME / DHI_TOKEN
+  # the base images of the services and of the web: Docker Hardened Images when the repository has DHI_USERNAME / DHI_TOKEN
   DHI_BUILD_IMAGE: dhi.io/maven:3-jdk25-alpine3.24-dev
   DHI_RUNTIME_IMAGE: dhi.io/eclipse-temurin:25-alpine3.24
+  DHI_NODE_IMAGE: dhi.io/node:24-alpine3.24-dev
+  DHI_NGINX_IMAGE: dhi.io/nginx:1.30-alpine3.24
 jobs:
   services:
     runs-on: ubuntu-latest
@@ -56,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -83,6 +85,12 @@ jobs:
           name: quality-frontend
           path: quality/quality-frontend.json
       - run: npm run build
+      # the image starts as in the cluster (the upstream bases; the job images builds it on the hardened ones)
+      - name: The image of the web
+        working-directory: .
+        run: |
+          docker build -q -f frontend/Dockerfile -t web:ci .
+          ENGINE=docker bash frontend/deploy/test-image.sh web:ci
   # Secrets committed in any commit of the history (a secret removed later is still in it): gitleaks, with --redact so
   # that the report says where, never what. It only reports; the images job adds what Trivy finds in the images.
   secrets:
@@ -138,12 +146,14 @@ jobs:
           if [ -n "$DHI_USERNAME" ] && [ -n "$DHI_TOKEN" ]; then
             echo "$DHI_TOKEN" | docker login dhi.io -u "$DHI_USERNAME" --password-stdin
             echo "args=--build-arg BUILD_IMAGE=$DHI_BUILD_IMAGE --build-arg RUNTIME_IMAGE=$DHI_RUNTIME_IMAGE" >> "$GITHUB_OUTPUT"
+            echo "web=--build-arg NODE_IMAGE=$DHI_NODE_IMAGE --build-arg NGINX_IMAGE=$DHI_NGINX_IMAGE" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::no DHI_USERNAME / DHI_TOKEN: the services are built on the upstream images"
+            echo "::warning::no DHI_USERNAME / DHI_TOKEN: the images are built on the upstream ones"
           fi
       - name: Build and push
         env:
           DHI_ARGS: ${{ steps.dhi.outputs.args }}
+          DHI_WEB_ARGS: ${{ steps.dhi.outputs.web }}
         run: |
           build() {  # <image> <dockerfile> [build args...]
             local image=$1 file=$2; shift 2
@@ -154,7 +164,8 @@ jobs:
             # shellcheck disable=SC2086
             build "$service" services/Dockerfile --build-arg SERVICE="$service" $DHI_ARGS
           done
-          build web frontend/Dockerfile
+          # shellcheck disable=SC2086
+          build web frontend/Dockerfile $DHI_WEB_ARGS
           build platform platform/Containerfile
           cat images.txt
       - uses: anchore/sbom-action/download-syft@v0

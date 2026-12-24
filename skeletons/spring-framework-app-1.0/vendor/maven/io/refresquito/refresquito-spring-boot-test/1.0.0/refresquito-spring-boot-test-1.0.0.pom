@@ -6,7 +6,7 @@
   <parent>
     <groupId>io.refresquito</groupId>
     <artifactId>refresquito-spring-boot-parent</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <relativePath>../parent</relativePath>
   </parent>
   <artifactId>refresquito-spring-boot-test</artifactId>

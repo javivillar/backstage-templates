@@ -44,7 +44,7 @@ up to date: `RQ_UPDATE_OPENAPI=1 mvn test` writes it again after a change of the
 
 ## Run it locally
 
-Java 25 and Maven 3.9+, Node 20, podman (or docker).
+Java 25 and Maven 3.9+, Node 24, podman (or docker).
 
 ```bash
 mvn test                                     # every service, against real PostgreSQL (Testcontainers); fails if openapi.json is stale
