@@ -7,7 +7,7 @@ An application of the Refresquito platform made of services, created from the Ba
 
 | Part | What | Built with |
 |---|---|---|
-| Web | `frontend/`: Angular 20. The list of ${{ values.entities }}, the form, sign in and out | [`refresquito-angular`](https://github.com/javivillar/refresquito-angular) |
+| Web | `frontend/`: Angular 22. The list of ${{ values.entities }}, the form, sign in and out | [`refresquito-angular`](https://github.com/javivillar/refresquito-angular) |
 | Service `${{ values.entities }}` | `services/${{ values.entities }}`: `/api/${{ values.entities }}`, its OpenAPI at `/api/openapi.json` | [`refresquito-spring-boot`](https://github.com/javivillar/refresquito-spring-boot) |
 | Service `notifier` | `services/notifier`: no API. It handles the events of the others and keeps a notice of each | idem |
 | Data | One PostgreSQL 18 per service (refresquito-postgres, the database of the framework: `vendor/`), schema kept by Flyway (`src/main/resources/db/migration`) | |

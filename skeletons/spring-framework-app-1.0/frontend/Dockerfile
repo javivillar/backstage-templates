@@ -6,7 +6,7 @@ ARG NGINX_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.30-alpine
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src
-COPY vendor/refresquito-angular-3.3.1.tgz ./vendor/
+COPY vendor/refresquito-angular-*.tgz ./vendor/
 COPY frontend/package.json frontend/package-lock.json ./frontend/
 RUN cd frontend && npm ci
 COPY frontend ./frontend

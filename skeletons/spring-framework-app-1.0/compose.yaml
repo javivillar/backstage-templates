@@ -10,8 +10,8 @@ services:
   # The database of the framework (refresquito-postgres, PostgreSQL 18), built from the Dockerfile of its release in
   # vendor/: the image is private, the same one the platform runs. One server here; one per service in the cluster.
   db:
-    build: ./vendor/refresquito-postgres-3.3.0
-    image: localhost/refresquito-postgres:3.3.0
+    build: ./vendor/refresquito-postgres-3.4.0
+    image: localhost/refresquito-postgres:3.4.0
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
