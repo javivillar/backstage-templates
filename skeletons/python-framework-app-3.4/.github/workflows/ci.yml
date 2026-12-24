@@ -32,7 +32,7 @@ jobs:
           docker run -d --name db -p 55432:5432 -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test \
             refresquito-postgres:ci
           for _ in $(seq 1 60); do
-            grep -q "PostgreSQL init process complete" <<<"$(docker logs db 2>\&1)" && docker exec db pg_isready -U app -q && exit 0
+            grep -q "PostgreSQL init process complete" <<<"$(docker logs db 2>&1)" && docker exec db pg_isready -U app -q && exit 0
             sleep 2
           done
           docker logs db; exit 1
@@ -171,6 +171,20 @@ jobs:
           else
             echo "::warning::no DHI_USERNAME / DHI_TOKEN: the images are built on the upstream ones"
           fi
+      # each image starts as in the cluster before it is published, on the bases it is published with
+      - name: The images start
+        env:
+          API_ARGS: ${{ steps.dhi.outputs.api }}
+          WEB_ARGS: ${{ steps.dhi.outputs.web }}
+        run: |
+          args() { while read -r arg; do [ -z "$arg" ] || printf -- '--build-arg %s ' "$arg"; done <<<"$1"; }
+          # shellcheck disable=SC2046
+          docker build -q -f backend/Dockerfile $(args "$API_ARGS") -t api:ci .
+          # shellcheck disable=SC2046
+          docker build -q -f frontend/Dockerfile $(args "$WEB_ARGS") -t web:ci .
+          docker build -q -t postgres:ci vendor/refresquito-postgres-*/
+          ENGINE=docker bash backend/test-image.sh api:ci postgres:ci
+          ENGINE=docker bash frontend/deploy/test-image.sh web:ci
       - uses: docker/build-push-action@v6
         id: api
         with:

@@ -164,6 +164,10 @@ jobs:
             # shellcheck disable=SC2086
             build "$service" services/Dockerfile --build-arg SERVICE="$service" $DHI_ARGS
           done
+          # the web starts as in the cluster before it is published, on the bases it is published with
+          # shellcheck disable=SC2086
+          docker buildx build --load -f frontend/Dockerfile $DHI_WEB_ARGS -t web:ci .
+          ENGINE=docker bash frontend/deploy/test-image.sh web:ci
           # shellcheck disable=SC2086
           build web frontend/Dockerfile $DHI_WEB_ARGS
           build platform platform/Containerfile
