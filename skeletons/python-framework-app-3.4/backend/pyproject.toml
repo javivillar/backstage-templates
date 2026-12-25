@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     # installed from ../vendor (pip --find-links) while its repository is private: see the README
-    "refresquito-fastapi[db${{ ',s3' if values.buckets | length else '' }}]~=3.4.0",
+    "refresquito-fastapi[db${{ ',s3' if values.buckets | length else '' }}]~=3.4.1",
     "uvicorn[standard]>=0.32",
     "python-multipart>=0.0.9",   # file uploads (documents, files)
 ]
