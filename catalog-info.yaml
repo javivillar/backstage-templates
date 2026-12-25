@@ -1918,7 +1918,9 @@ spec:
           title: Version of the Python Framework
           description: >-
             The maintained lines (its support policy: the latest major version, and the previous one for
-            6 months). 3.3 brings the look of Refresquito (the Bootstrap theme, its blue, light and dark
+            6 months). 3.4 has images with no known vulnerability that has a fix (Python 3.15 on Alpine, Node 24, nginx 1.30,
+            PostgreSQL 18.7; Docker Hardened Images when the repository has DHI_USERNAME and DHI_TOKEN) and Angular 22; its images have no shell.
+            3.3 is maintained for 6 months after the release of 3.4. 3.3 brings the look of Refresquito (the Bootstrap theme, its blue, light and dark
             mode, and the layout rq-shell with the user and a menu by roles), shared with the Spring Framework;
             3.2 is maintained until 2027-04-28. 3.2 brings its own database, refresquito-postgres (PostgreSQL 18 without root and with
             no known vulnerability HIGH or CRITICAL), the same in the cluster, the CI and compose.yaml; 3.1 is
@@ -1927,9 +1929,9 @@ spec:
             below) and refuses tokens not issued for the application. 2.0 adds the audit trail, apart
             from the logs, with its metrics. 0.1 is maintained until 2027-04-15.
           type: string
-          enum: ['3.3', '3.2', '3.1', '3.0', '2.0', '0.1']
-          enumNames: ['3.3 (refresquito-fastapi 3.3.0, refresquito-angular 3.3.1, refresquito-postgres 3.3.0) - the look of Refresquito', '3.2 (refresquito-fastapi 3.2.0, refresquito-angular 3.2.0, refresquito-postgres 3.2.0) - its own database, PostgreSQL 18', '3.1 (refresquito-fastapi 3.1.2, refresquito-angular 3.1.1) - dashboards and flow runs', '3.0 (refresquito-fastapi 3.0.1, refresquito-angular 3.0.0) - platform blocks in the code', '2.0 (refresquito-fastapi 2.0.0, refresquito-angular 2.0.0) - audit trail', '0.1 (refresquito-fastapi 0.1.0, refresquito-angular 0.1.0)']
-          default: '3.3'
+          enum: ['3.4', '3.3', '3.2', '3.1', '3.0', '2.0', '0.1']
+          enumNames: ['3.4 (refresquito-fastapi 3.4.1, refresquito-angular 3.4.0, refresquito-postgres 3.4.0) - hardened images, Python 3.15, Angular 22', '3.3 (refresquito-fastapi 3.3.0, refresquito-angular 3.3.1, refresquito-postgres 3.3.0) - the look of Refresquito', '3.2 (refresquito-fastapi 3.2.0, refresquito-angular 3.2.0, refresquito-postgres 3.2.0) - its own database, PostgreSQL 18', '3.1 (refresquito-fastapi 3.1.2, refresquito-angular 3.1.1) - dashboards and flow runs', '3.0 (refresquito-fastapi 3.0.1, refresquito-angular 3.0.0) - platform blocks in the code', '2.0 (refresquito-fastapi 2.0.0, refresquito-angular 2.0.0) - audit trail', '0.1 (refresquito-fastapi 0.1.0, refresquito-angular 0.1.0)']
+          default: '3.4'
     - title: Platform blocks
       description: >-
         What the application uses of the platform. Each block is created when the application is
@@ -2228,10 +2230,10 @@ spec:
           tag: ${{ steps['publish'].output.commitHash }}
           stage: ${{ parameters.initialStage }}
           # the versions in vendor/ of the skeleton of that line (tools/make-python-app-skeleton.py, LINES)
-          fastapi: ${{ '3.1.2' if parameters.frameworkVersion == '3.1' else ('3.0.1' if parameters.frameworkVersion == '3.0' else (parameters.frameworkVersion + '.0')) }}
+          fastapi: ${{ '3.4.1' if parameters.frameworkVersion == '3.4' else ('3.1.2' if parameters.frameworkVersion == '3.1' else ('3.0.1' if parameters.frameworkVersion == '3.0' else (parameters.frameworkVersion + '.0'))) }}
           angular: ${{ '3.1.1' if parameters.frameworkVersion == '3.1' else ('3.3.1' if parameters.frameworkVersion == '3.3' else (parameters.frameworkVersion + '.0')) }}
           # its database, from 3.2 (POSTGRES of the tool): the chart deploys refresquito-postgres of that version
-          postgres: ${{ (parameters.frameworkVersion + '.0') if parameters.frameworkVersion in ['3.2', '3.3'] else '' }}
+          postgres: ${{ (parameters.frameworkVersion + '.0') if parameters.frameworkVersion in ['3.2', '3.3', '3.4'] else '' }}
     - id: deploy
       name: Open the deployment pull request in refresquito-services
       action: publish:github:pull-request
@@ -2689,15 +2691,15 @@ spec:
       frameworkVersion:
         title: Version of the Spring Framework
         description: 'The maintained lines of the Spring Framework (its support policy, as the Python one: the latest major version, and the previous
-          one for 6 months). 1.0 is the first: Spring Boot 4.1 and Java 25 (refresquito-spring-boot), the web of refresquito-angular 3.3 (the
-          look of Refresquito, shared with the Python Framework) and refresquito-postgres 3.3 (PostgreSQL 18) for the database of each service;
+          one for 6 months). 1.0 is the first: Spring Boot 4.2 and Java 25 (refresquito-spring-boot), the web of refresquito-angular 3.4 (Angular 22, the
+          look of Refresquito, shared with the Python Framework) and refresquito-postgres 3.4 (PostgreSQL 18) for the database of each service;
           events between services (RabbitMQ, with an outbox), calls between services with the token of the user, and the images on Docker Hardened
           Images.'
         type: string
         enum:
         - '1.0'
         enumNames:
-        - 1.0 (refresquito-spring-boot 1.0.0, refresquito-angular 3.3.1, refresquito-postgres 3.3.0) - microservices on Spring Boot 4.1 and Java
+        - 1.0 (refresquito-spring-boot 1.0.0, refresquito-angular 3.4.0, refresquito-postgres 3.4.0) - microservices on Spring Boot 4.2 and Java
           25
         default: '1.0'
   - title: Platform blocks
@@ -2964,8 +2966,8 @@ spec:
         tag: ${{ steps['publish'].output.commitHash }}
         stage: ${{ parameters.initialStage }}
         spring: ${{ parameters.frameworkVersion + '.0' }}
-        angular: 3.3.1
-        postgres: 3.3.0
+        angular: 3.4.0
+        postgres: 3.4.0
   - id: deploy
     name: Open the deployment pull request in refresquito-services
     action: publish:github:pull-request

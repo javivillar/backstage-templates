@@ -72,7 +72,7 @@ render(SKELETON, out, VERBATIM)
 print(f"rendered {values['name']} ({values['entityTitle']}/{values['entities']}) in {out}")
 if deploy:
     # what the template adds for the deployment pull request (its step "deploy")
-    values.update(tag=values.get("tag", "0000000"), stage=values.get("stage", "dev"), fastapi=values.get("fastapi", f"{line}.0"), angular=values.get("angular", f"{line}.0"), postgres=values.get("postgres", "3.2.0" if line == "3.2" else ""),
+    values.update(tag=values.get("tag", "0000000"), stage=values.get("stage", "dev"), fastapi=values.get("fastapi", f"{line}.0"), angular=values.get("angular", f"{line}.0"), postgres=values.get("postgres", f"{line}.0" if line in ("3.2", "3.3", "3.4") else ""),
                   systemInSpecs=values.get("systemInSpecs", "true") in ("true", "1", "yes", True),
                   environments=values.get("environments", "nato-sirtap").split(","),
                   admins=[a for a in values.get("admins", "").split(",") if a],

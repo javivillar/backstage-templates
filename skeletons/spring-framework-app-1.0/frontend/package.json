@@ -27,25 +27,26 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/common": "^20.3.0",
-    "@angular/compiler": "^20.3.0",
-    "@angular/core": "^20.3.0",
-    "@angular/forms": "^20.3.0",
-    "@angular/platform-browser": "^20.3.0",
-    "@angular/router": "^20.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
     "keycloak-js": "^26.2.4",
-    "refresquito-angular": "file:../vendor/refresquito-angular-3.3.1.tgz",
+    "refresquito-angular": "file:../vendor/refresquito-angular-3.4.0.tgz",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zone.js": "~0.15.0"
+    "zone.js": "~0.16.4"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.39",
-    "@angular/cli": "^20.3.39",
-    "@angular/compiler-cli": "^20.3.0",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
     "@types/jasmine": "~5.1.0",
-    "angular-eslint": "20.7.0",
+    "angular-eslint": "22.9.0",
     "eslint": "^9.39.5",
+    "istanbul-lib-instrument": "^6.0.3",
     "jasmine-core": "~5.9.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
@@ -54,7 +55,12 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "openapi-typescript": "^7.13.0",
-    "typescript": "~5.9.2",
-    "typescript-eslint": "8.46.4"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.77.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

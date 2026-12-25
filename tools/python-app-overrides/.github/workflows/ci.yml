@@ -7,6 +7,13 @@ on:
   pull_request:
   push:
     branches: [main]
+env:
+  # the base images: Docker Hardened Images when the repository has DHI_USERNAME / DHI_TOKEN, else the upstream ones of
+  # each Dockerfile
+  DHI_BUILD_IMAGE: dhi.io/python:3.15-alpine3.24-dev
+  DHI_RUNTIME_IMAGE: dhi.io/python:3.15-alpine3.24
+  DHI_NODE_IMAGE: dhi.io/node:24-alpine3.24-dev
+  DHI_NGINX_IMAGE: dhi.io/nginx:1.30-alpine3.24
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -25,13 +32,13 @@ jobs:
           docker run -d --name db -p 55432:5432 -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test \
             refresquito-postgres:ci
           for _ in $(seq 1 60); do
-            docker logs db 2>&1 | grep -q "PostgreSQL init process complete" && docker exec db pg_isready -U app -q && exit 0
+            grep -q "PostgreSQL init process complete" <<<"$(docker logs db 2>&1)" && docker exec db pg_isready -U app -q && exit 0
             sleep 2
           done
           docker logs db; exit 1
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
           cache: pip
       - run: pip install --find-links ../vendor -e '.[dev]'
       - run: ruff check .
@@ -71,6 +78,12 @@ jobs:
           if json.load(open("openapi.json")) != json.load(open("/tmp/openapi.json")):
               sys.exit("::error::backend/openapi.json is out of date: run 'python -m <module>.openapi > openapi.json' in backend/ and commit it")
           PY
+      # the image starts as in the cluster (the upstream bases; the job images builds it on the hardened ones)
+      - name: The image of the API
+        working-directory: .
+        run: |
+          docker build -q -f backend/Dockerfile -t api:ci .
+          ENGINE=docker bash backend/test-image.sh api:ci refresquito-postgres:ci
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -80,7 +93,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -103,6 +116,11 @@ jobs:
           name: quality-frontend
           path: quality/quality-frontend.json
       - run: npm run build
+      - name: The image of the web
+        working-directory: .
+        run: |
+          docker build -q -f frontend/Dockerfile -t web:ci .
+          ENGINE=docker bash frontend/deploy/test-image.sh web:ci
   # Secrets committed in any commit of the history (a secret removed later is still in it): gitleaks, with --redact so
   # that the report says where, never what. It only reports; the images job adds what Trivy finds in the images.
   secrets:
@@ -140,11 +158,39 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      - name: The hardened base images
+        id: dhi
+        env:
+          DHI_USERNAME: ${{ secrets.DHI_USERNAME }}
+          DHI_TOKEN: ${{ secrets.DHI_TOKEN }}
+        run: |
+          if [ -n "$DHI_USERNAME" ] && [ -n "$DHI_TOKEN" ]; then
+            echo "$DHI_TOKEN" | docker login dhi.io -u "$DHI_USERNAME" --password-stdin
+            { echo "api<<EOF"; echo "BUILD_IMAGE=$DHI_BUILD_IMAGE"; echo "RUNTIME_IMAGE=$DHI_RUNTIME_IMAGE"; echo EOF
+              echo "web<<EOF"; echo "NODE_IMAGE=$DHI_NODE_IMAGE"; echo "NGINX_IMAGE=$DHI_NGINX_IMAGE"; echo EOF; } >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::no DHI_USERNAME / DHI_TOKEN: the images are built on the upstream ones"
+          fi
+      # each image starts as in the cluster before it is published, on the bases it is published with
+      - name: The images start
+        env:
+          API_ARGS: ${{ steps.dhi.outputs.api }}
+          WEB_ARGS: ${{ steps.dhi.outputs.web }}
+        run: |
+          args() { while read -r arg; do [ -z "$arg" ] || printf -- '--build-arg %s ' "$arg"; done <<<"$1"; }
+          # shellcheck disable=SC2046
+          docker build -q -f backend/Dockerfile $(args "$API_ARGS") -t api:ci .
+          # shellcheck disable=SC2046
+          docker build -q -f frontend/Dockerfile $(args "$WEB_ARGS") -t web:ci .
+          docker build -q -t postgres:ci vendor/refresquito-postgres-*/
+          ENGINE=docker bash backend/test-image.sh api:ci postgres:ci
+          ENGINE=docker bash frontend/deploy/test-image.sh web:ci
       - uses: docker/build-push-action@v6
         id: api
         with:
           context: .
           file: backend/Dockerfile
+          build-args: ${{ steps.dhi.outputs.api }}
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}-api:${{ github.sha }}
       - uses: docker/build-push-action@v6
@@ -152,6 +198,7 @@ jobs:
         with:
           context: .
           file: frontend/Dockerfile
+          build-args: ${{ steps.dhi.outputs.web }}
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}-web:${{ github.sha }}
       # The SBOM of each image (CycloneDX JSON, by Syft: the packages of the image, whatever its language), attached to

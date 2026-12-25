@@ -7,7 +7,7 @@ An application of the Refresquito platform in three layers, created from the Bac
 
 | Layer | What | Built with |
 |---|---|---|
-| Web | `frontend/`: Angular 20. The list of ${{ values.entities }}, the form, sign in and out | [`refresquito-angular`](https://github.com/javivillar/refresquito-angular) |
+| Web | `frontend/`: Angular 22. The list of ${{ values.entities }}, the form, sign in and out | [`refresquito-angular`](https://github.com/javivillar/refresquito-angular) |
 | API | `backend/`: FastAPI. `/api/${{ values.entities }}`, documented on `/api/docs` | [`refresquito-fastapi`](https://github.com/javivillar/refresquito-fastapi) |
 | Data | PostgreSQL 18 (refresquito-postgres, the database of the framework: `vendor/`), schema kept by Alembic migrations (`backend/migrations/`) | |
 

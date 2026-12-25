@@ -34,7 +34,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SKELETONS = HERE.parent / "skeletons"
 OUT = SKELETONS / "spring-framework-app"           # built here first, then one copy per line
 # the maintained lines of the Spring Framework: line -> the versions of its parts (refresquito-spring-boot in vendor/maven)
-LINES = {"1.0": {"spring": "1.0.0-SNAPSHOT", "angular": "3.3.1", "postgres": "3.3.0"}}
+LINES = {"1.0": {"spring": "1.0.0", "angular": "3.4.0", "postgres": "3.4.0"}}
 NEWEST = max(LINES, key=lambda line: tuple(int(n) for n in line.split(".")))
 OVERRIDES = HERE / "spring-app-overrides"
 src = pathlib.Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else sys.exit(__doc__)

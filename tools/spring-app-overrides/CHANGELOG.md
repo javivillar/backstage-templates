@@ -15,7 +15,7 @@ Created from the Backstage template "New application (Spring Framework)": the ${
 - Roles: `${{ values.name }}-viewer` reads, `${{ values.name }}-admin` also writes.
 - Data catalog: `platform/datahub.yaml` (what it declares for DataHub) and `platform/datahub-exceptions.yaml`
   (classification exceptions, approved by the data stewards: `.github/CODEOWNERS`).
-- Built with refresquito-spring-boot 1.0.0-SNAPSHOT, refresquito-angular 3.3.1 and refresquito-postgres 3.3.0.
+- Built with refresquito-spring-boot 1.0.0, refresquito-angular 3.4.0 and refresquito-postgres 3.4.0.
 - License: Apache-2.0 (`LICENSE`), like the Spring Framework.
 - Security exceptions: `platform/security-exceptions.yaml` (empty), approved by the security approvers
   (`.github/CODEOWNERS`), validated by the CI into the quality report; Backstage applies the active ones to its checks.

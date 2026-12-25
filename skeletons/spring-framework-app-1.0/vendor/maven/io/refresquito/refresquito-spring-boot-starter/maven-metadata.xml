@@ -3,9 +3,10 @@
   <groupId>io.refresquito</groupId>
   <artifactId>refresquito-spring-boot-starter</artifactId>
   <versioning>
+    <release>1.0.0</release>
     <versions>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.0.0</version>
     </versions>
-    <lastUpdated>20261028231205</lastUpdated>
+    <lastUpdated>20261224075431</lastUpdated>
   </versioning>
 </metadata>
