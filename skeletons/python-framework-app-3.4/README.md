@@ -40,6 +40,19 @@ npm start                                    # http://localhost:4200, /api proxi
 the public client `${{ values.name }}` allowing `http://localhost:4200/*`, and the two roles: they come
 with the deployment on the platform (below).
 
+## In the browser: the IDE of the platform
+
+On the page of this application in Backstage, **Build › IDE** (or *Services › IDE as a Service › IDE*) opens this repository in the
+browser with its tools and a throw-away PostgreSQL and Keycloak (`devfile.yaml`). Nothing to install.
+
+**The first time, choose *Trust Folder & Continue*: until then the IDE shows no tasks.** Then *Terminal › Run Task… › devfile*, in
+order: *1. Prepare*, *2. Run API*, *3. Run web*; *Test API* and *Test web* need only the first one. The address of the web is in the panel **Endpoints**. After the
+IDE stops, the code and the libraries stay and the data goes: run *1. Prepare* again.
+
+**Sign in** with `viewer` / `viewer` or `admin` / `admin`, one for each role. They are of the Keycloak of the IDE (`dev/login`), not of the
+platform, and work only there: try with your own user in development. After a start, the login takes about a minute. A role
+you add to the code goes to `dev/login/realm.json` too. The platform blocks are not connected in the IDE: their pages do not work.
+
 ## Tests
 
 ```bash
