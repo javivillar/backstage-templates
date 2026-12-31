@@ -7,50 +7,46 @@ import java.net.http.HttpResponse;
 import java.time.OffsetDateTime;
 
 import io.refresquito.spring.test.TokenFactory;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 import tools.jackson.databind.json.JsonMapper;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * What every test of the service shares: a real PostgreSQL 18 (one for all the test classes), tokens of a realm made
  * in the test, and calls to the service as a user with some roles. No broker: the handlers of events are called
  * directly by the tests that need them.
  */
-@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "refresquito.events.enabled=false", "management.health.rabbit.enabled=false"})
 abstract class ServiceTest {
 
-    static final PostgreSQLContainer<?> DB = new PostgreSQLContainer<>(DockerImageName.parse(
-            System.getProperty("postgres.image", "docker.io/library/postgres:18-alpine")).asCompatibleSubstituteFor("postgres"))
-            .withDatabaseName("${{ values.entities }}").withUsername("${{ values.entities }}").withPassword("${{ values.entities }}");
     static final TokenFactory TOKENS = TokenFactory.start("${{ values.name }}");
     static final HttpClient HTTP = HttpClient.newHttpClient();
     static final JsonMapper JSON = JsonMapper.builder().build();
 
-    static {
-        DB.start();
-    }
-
     @DynamicPropertySource
     static void platform(DynamicPropertyRegistry registry) {
         TOKENS.register(registry);
-        registry.add("spring.datasource.url", DB::getJdbcUrl);
-        registry.add("spring.datasource.username", DB::getUsername);
-        registry.add("spring.datasource.password", DB::getPassword);
+        TestDatabase.register(registry);
     }
 
     @LocalServerPort
     int port;
     @Autowired
     ${{ values.entitiesTitle }} ${{ values.entities }};
+
+    /** Not an annotation of the class: @EnabledIf does not reach the classes that extend this one. */
+    @BeforeAll
+    static void needsADatabase() {
+        assumeTrue(TestDatabase.active(), "no Docker and no TEST_SERVICES_HOST");
+    }
 
     @BeforeEach
     void empty() {

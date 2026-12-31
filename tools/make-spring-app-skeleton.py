@@ -86,6 +86,9 @@ DROP_LINES = [
     ("frontend/src/app/pets/pet-detail.ts", "/** Asked for: pets marks it pending", 4, 1),
     ("frontend/src/app/pets/pet-detail.html", "@if (p.status === 'available') {", 3, 0),
     ("frontend/src/styles.scss", ".status-requested", 3, 0),
+    ("frontend/proxy.conf.json", '"/api/adoptions"', 1, 0),
+    ("devfile.yaml", "{ name: adoptions, targetPort", 1, 0),
+    ("devfile.yaml", "{ id: run-adoptions,", 1, 0),
     ("services/notifier/src/main/java/io/refresquito/petshop/notifier/Notices.java", "// the service adoptions", "}", 0),
     ("services/notifier/src/test/java/io/refresquito/petshop/notifier/NoticesTest.java", "void an_adoption_approved_is_a_notice", "}", 1),
 ]
@@ -95,6 +98,8 @@ EDITS = [   # (file, old, new): words about adoptions in lines that stay; the ta
     ("services/pets/src/main/resources/db/migration/V1__pet.sql", "create table pet (", 'create table "pet" ('),
     ("services/pets/src/main/resources/db/migration/V1__pet.sql", " on pet (species);", ' on "pet" (species);'),
     ("services/pets/src/main/resources/db/migration/V1__pet.sql", " on pet (status);", ' on "pet" (status);'),
+    ("devfile.yaml", "label: 4. Run notifier", "label: 3. Run notifier"), ("devfile.yaml", "label: 5. Run web", "label: 4. Run web"),
+    ("devfile.yaml", "the three services share", "the services share"),
     ("services/notifier/src/main/java/io/refresquito/petshop/notifier/Notices.java",
      "a new pet and a change of status for everyone, an adoption for its\n * adopter. In the transaction",
      "a new pet and a change of status, for everyone. In\n * the transaction"),

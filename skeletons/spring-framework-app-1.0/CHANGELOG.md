@@ -16,6 +16,7 @@ Created from the Backstage template "New application (Spring Framework)": the ${
 - Data catalog: `platform/datahub.yaml` (what it declares for DataHub) and `platform/datahub-exceptions.yaml`
   (classification exceptions, approved by the data stewards: `.github/CODEOWNERS`).
 - Built with refresquito-spring-boot 1.0.0, refresquito-angular 3.4.0 and refresquito-postgres 3.4.0.
+- It opens in the IDE of the platform with its tools, a throw-away database, broker and Keycloak, and test users (`devfile.yaml`, `dev/login`).
 - License: Apache-2.0 (`LICENSE`), like the Spring Framework.
 - Security exceptions: `platform/security-exceptions.yaml` (empty), approved by the security approvers
   (`.github/CODEOWNERS`), validated by the CI into the quality report; Backstage applies the active ones to its checks.

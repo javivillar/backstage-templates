@@ -7,6 +7,7 @@ import java.util.UUID;
 import io.refresquito.spring.test.TokenFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -16,9 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,32 +26,40 @@ import static org.assertj.core.api.Assertions.assertThat;
  * notifier against a real RabbitMQ 4.4 and PostgreSQL 18: the events that ${{ values.entities }} publishes (the exchange
  * refresquito.events of the virtual host of the ${{ values.title }}) become notices, each one once.
  */
-@Testcontainers(disabledWithoutDocker = true)
-@SpringBootTest(properties = "refresquito.events.retry-delay=100ms")
+@EnabledIf("io.refresquito.${{ values.name }}.notifier.TestDatabase#active")
+// a name of its own: a notifier that runs in the IDE does not take the events of the tests
+@SpringBootTest(properties = {"refresquito.events.retry-delay=100ms", "refresquito.service-name=notifier-test"})
 class NoticesTest {
 
-    static final PostgreSQLContainer<?> DB = new PostgreSQLContainer<>(DockerImageName.parse(
-            System.getProperty("postgres.image", "docker.io/library/postgres:18-alpine")).asCompatibleSubstituteFor("postgres"))
-            .withDatabaseName("notifier").withUsername("notifier").withPassword("notifier");
-    static final RabbitMQContainer RABBIT = new RabbitMQContainer(DockerImageName.parse(
-            System.getProperty("rabbitmq.image", "docker.io/library/rabbitmq:4.4.0-management-alpine")).asCompatibleSubstituteFor("rabbitmq"));
+    /** The broker: a container, or the one of the IDE (TestDatabase). */
+    static final String HOST, USER, PASSWORD;
+    static final int PORT;
     static final TokenFactory TOKENS = TokenFactory.start("${{ values.name }}");
 
     static {
-        DB.start();
-        RABBIT.start();
+        if (TestDatabase.HOST != null) {
+            HOST = TestDatabase.HOST;
+            PORT = 5672;
+            USER = PASSWORD = "guest";
+        } else {
+            RabbitMQContainer rabbit = new RabbitMQContainer(DockerImageName.parse(
+                    System.getProperty("rabbitmq.image", "docker.io/library/rabbitmq:4.4.0-management-alpine")).asCompatibleSubstituteFor("rabbitmq"));
+            rabbit.start();
+            HOST = rabbit.getHost();
+            PORT = rabbit.getAmqpPort();
+            USER = rabbit.getAdminUsername();
+            PASSWORD = rabbit.getAdminPassword();
+        }
     }
 
     @DynamicPropertySource
     static void platform(DynamicPropertyRegistry registry) {
         TOKENS.register(registry);
-        registry.add("spring.datasource.url", DB::getJdbcUrl);
-        registry.add("spring.datasource.username", DB::getUsername);
-        registry.add("spring.datasource.password", DB::getPassword);
-        registry.add("spring.rabbitmq.host", RABBIT::getHost);
-        registry.add("spring.rabbitmq.port", RABBIT::getAmqpPort);
-        registry.add("spring.rabbitmq.username", RABBIT::getAdminUsername);
-        registry.add("spring.rabbitmq.password", RABBIT::getAdminPassword);
+        TestDatabase.register(registry);
+        registry.add("spring.rabbitmq.host", () -> HOST);
+        registry.add("spring.rabbitmq.port", () -> PORT);
+        registry.add("spring.rabbitmq.username", () -> USER);
+        registry.add("spring.rabbitmq.password", () -> PASSWORD);
     }
 
     @AfterAll
@@ -64,9 +71,9 @@ class NoticesTest {
     JdbcTemplate jdbc;
 
     void publish(String type, String json, UUID id) {
-        CachingConnectionFactory cf = new CachingConnectionFactory(RABBIT.getHost(), RABBIT.getAmqpPort());
-        cf.setUsername(RABBIT.getAdminUsername());
-        cf.setPassword(RABBIT.getAdminPassword());
+        CachingConnectionFactory cf = new CachingConnectionFactory(HOST, PORT);
+        cf.setUsername(USER);
+        cf.setPassword(PASSWORD);
         try {
             MessageProperties p = new MessageProperties();
             p.setMessageId(id.toString());

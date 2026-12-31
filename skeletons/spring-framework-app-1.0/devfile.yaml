@@ -1,0 +1,107 @@
+# The IDE of this application (IDE as a Service, Eclipse Che): its tools, a throw-away database and broker, and its tasks
+# (Terminal > Run Task... > devfile), and a throw-away Keycloak with test users (dev/login). Images of Harbor by digest.
+schemaVersion: 2.3.0
+metadata: { name: ${{ values.name }} }
+attributes: { controller.devfile.io/storage-type: per-user }
+components:
+  - name: tools
+    container:
+      image: harbor.iaas.refresquito.io/app-che-spike/ide-spring@sha256:a561b614e17a7c4cb9f1dc345419a73b974cfc652695b13c500cfaf8e65f6d5d
+      memoryLimit: 6Gi
+      memoryRequest: 1536Mi
+      cpuLimit: "3"
+      cpuRequest: 300m
+      mountSources: true
+      env:
+        - { name: TEST_SERVICES_HOST, value: localhost }     # the tests use the database and the broker of the IDE: no Docker here
+        - { name: TRUST, value: /home/user/.m2/platform-ca.p12 }
+        # the services share the machine: small heaps, and the certificates of the platform
+        - { name: JVM, value: "-Xmx256m -XX:+UseSerialGC -Djavax.net.ssl.trustStore=/home/user/.m2/platform-ca.p12 -Djavax.net.ssl.trustStorePassword=changeit" }
+        - { name: MAVEN_OPTS, value: "-Xmx512m -XX:+UseSerialGC" }
+      volumeMounts: [ { name: m2, path: /home/user/.m2 } ]   # kept when the IDE stops, as the code
+      endpoints:
+        - { name: web, targetPort: 4200, exposure: public, protocol: https, attributes: { discoverable: false } }
+        - { name: ${{ values.entities }}, targetPort: 8000, exposure: internal }
+  - name: database   # one server, a database per service; its data goes away with the workspace. It runs as the user of its image
+    attributes: { container-overrides: { securityContext: { runAsUser: 70 } } }
+    container:
+      image: harbor.iaas.refresquito.io/common/postgres@sha256:2bb1e6faef785433bc5f92c7ff1e34aed19439dca859322a017de86ea50a7ee2
+      memoryLimit: 512Mi
+      memoryRequest: 128Mi
+      mountSources: false
+      env:
+        - { name: POSTGRES_USER, value: postgres }
+        - { name: POSTGRES_PASSWORD, value: postgres }
+      volumeMounts: [ { name: pgdata, path: /var/lib/postgresql } ]
+  - name: broker   # RabbitMQ, for the events between the services
+    attributes: { container-overrides: { securityContext: { runAsUser: 65532 } } }
+    container:
+      image: harbor.iaas.refresquito.io/common/rabbitmq@sha256:1d505f11b6865de3dfc2847b6cd0a3fa6707d2c59984a301d017aff2fe822d30
+      memoryLimit: 512Mi
+      memoryRequest: 256Mi
+      mountSources: false
+      volumeMounts: [ { name: rabbit, path: /var/lib/rabbitmq } ]
+  - name: login   # Keycloak with the realm of dev/login; the web serves it under /auth. It goes away with the workspace
+    attributes: { container-overrides: { securityContext: { runAsUser: 65532 } } }
+    container:
+      image: harbor.iaas.refresquito.io/common/keycloak@sha256:bdc0809b3180ba6c2940612a7ed1c1d99e0dcd441967f61eee5c7367fc526c85
+      memoryLimit: 1Gi
+      memoryRequest: 512Mi
+      cpuLimit: "2"
+      cpuRequest: 100m
+      mountSources: true
+      env:
+        - { name: KC_HTTP_RELATIVE_PATH, value: /auth }
+        - { name: KC_PROXY_HEADERS, value: xforwarded }   # the address of the web is the issuer, whichever it is
+        - { name: JAVA_OPTS_KC_HEAP, value: "-Xms64m -Xmx384m" }
+      command: [ /bin/sh, -c ]
+      args:
+        - >-
+          until [ -f "$PROJECT_SOURCE/dev/login/realm.json" ]; do sleep 1; done;
+          mkdir -p /opt/keycloak/data/import && cp "$PROJECT_SOURCE/dev/login/realm.json" /opt/keycloak/data/import/ &&
+          exec /opt/keycloak/bin/kc.sh start-dev --import-realm --cache=local
+  - { name: m2, volume: { size: 2Gi } }
+  - { name: pgdata, volume: { ephemeral: true, size: 1Gi } }
+  - { name: rabbit, volume: { ephemeral: true, size: 1Gi } }
+commands:
+  - id: prepare
+    exec:
+      label: 1. Prepare (database, Java, Node)
+      component: tools
+      workingDir: ${PROJECT_SOURCE}
+      group: { kind: build, isDefault: true }
+      commandLine: |-
+        set -e; export PGPASSWORD=postgres PGHOST=localhost PGUSER=postgres
+        for i in $(seq 60); do pg_isready -q && break; sleep 1; done; pg_isready
+        for f in dev/initdb/*.sql; do psql -f "$f" || true; done   # a second time: they exist already
+        # Java does not read the certificates of the platform by itself: a store with them
+        cat > /tmp/Trust.java <<'JAVA'
+        void main(String[] a) throws Exception {
+            var store = java.security.KeyStore.getInstance("PKCS12"); store.load(null, null); int n = 0;
+            try (var in = new java.io.FileInputStream(a[0])) { for (var c : java.security.cert.CertificateFactory.getInstance("X.509").generateCertificates(in)) store.setCertificateEntry("ca" + n++, c); }
+            try (var out = new java.io.FileOutputStream(a[1])) { store.store(out, "changeit".toCharArray()); }
+            IO.println(n + " certificates");
+        }
+        JAVA
+        java /tmp/Trust.java /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem "$TRUST"
+        mvn -B -q -DskipTests package
+        cd frontend && npm ci --no-audit --no-fund
+  - { id: run-${{ values.entities }}, exec: { label: 2. Run ${{ values.entities }}, component: tools, workingDir: "${PROJECT_SOURCE}", commandLine: ". dev/login/env.sh && SERVER_PORT=8000 DB_HOST=localhost DB_DATABASE=${{ values.entities }} DB_USERNAME=${{ values.entities }} DB_PASSWORD=${{ values.entities }} RABBITMQ_HOST=localhost RABBITMQ_USERNAME=guest RABBITMQ_PASSWORD=guest mvn -q -pl services/${{ values.entities }} spring-boot:run -Dspring-boot.run.jvmArguments=\"$JVM\"", group: { kind: run } } }
+  - { id: run-notifier, exec: { label: 3. Run notifier, component: tools, workingDir: "${PROJECT_SOURCE}", commandLine: ". dev/login/env.sh && SERVER_PORT=8002 DB_HOST=localhost DB_DATABASE=notifier DB_USERNAME=notifier DB_PASSWORD=notifier RABBITMQ_HOST=localhost RABBITMQ_USERNAME=guest RABBITMQ_PASSWORD=guest mvn -q -pl services/notifier spring-boot:run -Dspring-boot.run.jvmArguments=\"$JVM\"", group: { kind: run } } }
+  - id: run-web
+    exec:
+      label: 4. Run web
+      component: tools
+      workingDir: ${PROJECT_SOURCE}/frontend
+      group: { kind: run }
+      # the web of the IDE logs in with the Keycloak of the IDE; skip-worktree: git does not see the change, so nobody commits it
+      commandLine: |-
+        . ../dev/login/env.sh || exit 1
+        git update-index --skip-worktree public/config.json 2>/dev/null || true
+        echo "{\"apiUrl\": \"\", \"keycloak\": {\"url\": \"$WEB_URL/auth\", \"realm\": \"dev\", \"clientId\": \"$RQ_OIDC_CLIENT_ID\"}}" > public/config.json
+        echo "Waiting for the login..."; for i in $(seq 90); do curl -sfo /dev/null localhost:8080/auth/realms/dev && break; sleep 1; done
+        echo "Open $WEB_URL and sign in with viewer / viewer or admin / admin"
+        npm start -- --host 0.0.0.0 --allowed-hosts
+  - { id: test-services, exec: { label: Test services, component: tools, workingDir: "${PROJECT_SOURCE}", commandLine: "mvn -B test", group: { kind: test } } }
+  - { id: test-web, exec: { label: Test web, component: tools, workingDir: "${PROJECT_SOURCE}/frontend", commandLine: "npm test", group: { kind: test } } }
+  - { id: gen-api, exec: { label: Regenerate API types, component: tools, workingDir: "${PROJECT_SOURCE}", commandLine: "RQ_UPDATE_OPENAPI=1 mvn -B test && cd frontend && npm run gen:api", group: { kind: build } } }

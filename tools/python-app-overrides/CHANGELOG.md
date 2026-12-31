@@ -14,6 +14,7 @@ Created from the Backstage template "New application (Python Framework)": the ${
   (classification exceptions, approved by the data stewards: `.github/CODEOWNERS`).
 - Built with refresquito-fastapi 3.1.1 and refresquito-angular 3.1.1.
 - Its database: refresquito-postgres (PostgreSQL 18, no root), built from `vendor/` by `compose.yaml` and the CI.
+- It opens in the IDE of the platform with its tools, a throw-away database and Keycloak, and test users (`devfile.yaml`, `dev/login`).
 - License: proprietary (`LicenseRef-Refresquito-Proprietary`, `backend/LICENSE` and `frontend/package.json`), like the
   frameworks: the license policy of Backstage checks that every dependency of its images says its license.
 - Security exceptions: `platform/security-exceptions.yaml` (empty), approved by the security approvers
