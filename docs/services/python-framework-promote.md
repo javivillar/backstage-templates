@@ -28,6 +28,14 @@ stages:
   pro: { tag: "c714056..." }
 ```
 
+## A desarrollo: el botón **Desplegar en desarrollo**
+
+Para llevar a `dev` la última versión fusionada no hace falta la plantilla: en Backstage, en la pestaña **IDE** de la aplicación, el botón
+**Desplegar en desarrollo** abre el cambio y la consola lo fusiona sola cuando pasan sus comprobaciones. Lo pueden usar el equipo dueño de la
+aplicación y los administradores. La guía del IDE (che-oneke) explica los pasos y por qué el botón puede estar apagado.
+
+La plantilla sigue siendo la forma de ir a `pre` y a `pro`, de volver a una versión anterior y de estrenar la etapa `dev` de una aplicación que no la tiene.
+
 ## La plantilla
 
 **Promote an application**, en *Create*:
@@ -46,5 +54,5 @@ comentarios). Al hacer merge, Argo CD despliega esa versión en esa etapa en uno
 - Si la etapa de origen no tiene versión, no se abre ningún pull request y la plantilla lo dice.
 - El CI del pull request renderiza el stack completo: si algo no cuadra, falla antes del merge.
 
-Las aplicaciones nacen en **dev** (plantilla *New application*, campo *Initial stage*). El recorrido habitual: un commit → **dev**; lo pruebas en `https://<nombre>-dev.<dominio>` con los usuarios
+Las aplicaciones nacen en **dev** (plantilla *New application*, campo *Initial stage*). El recorrido habitual: un commit → **dev** (con el botón de la pestaña IDE); lo pruebas en `https://<nombre>-dev.<dominio>` con los usuarios
 `<nombre>-dev-admin` y `<nombre>-dev-viewer`; dev → **pre**; pre → **pro**.
