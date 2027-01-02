@@ -6,7 +6,7 @@ attributes: { controller.devfile.io/storage-type: per-user }
 components:
   - name: tools
     container:
-      image: harbor.iaas.refresquito.io/app-che-spike/ide-spring@sha256:a561b614e17a7c4cb9f1dc345419a73b974cfc652695b13c500cfaf8e65f6d5d
+      image: harbor.iaas.refresquito.io/common/refresquito-ide-spring@sha256:04daa12b34f87c2b88d249b9747dcc94e3089f645ddccdceb0b318d70eca2021
       memoryLimit: 6Gi
       memoryRequest: 1536Mi
       cpuLimit: "3"

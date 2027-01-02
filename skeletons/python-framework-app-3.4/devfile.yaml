@@ -6,7 +6,7 @@ attributes: { controller.devfile.io/storage-type: per-user }
 components:
   - name: tools
     container:
-      image: harbor.iaas.refresquito.io/app-che-spike/ide-python@sha256:1dbcbf28a745b094d1891eaadd9c4c7a4966a93d3ca64e800a6021a62dffd3e0
+      image: harbor.iaas.refresquito.io/common/refresquito-ide-python@sha256:d930a9615d989ff7269c88dd1b6b2255909044108008100359df93758f6dca65
       memoryLimit: 4Gi
       memoryRequest: 1Gi
       cpuLimit: "2"
